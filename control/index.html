@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0a1330">
+<title>Jones TCG Control Room</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1330;--panel:#121d40;--line:#24325f;--ink:#eef1f7;--mute:#9fb0d6;--acc:#f2b630;--ok:#3ecf8e;--bad:#ff7b7b;--warn:#ffb454}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column}
+#top{padding:max(10px,env(safe-area-inset-top)) 14px 8px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line)}
+#top b{font-size:18px;color:var(--acc)}#top span{font-size:12px;color:var(--mute)}
+main{flex:1;overflow-y:auto;padding:12px 14px 24px;max-width:900px;width:100%;margin:auto}
+nav{display:flex;gap:4px;overflow-x:auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+nav a{flex:0 0 auto;color:var(--mute);text-decoration:none;padding:9px 12px;border-radius:10px;font-size:13px;white-space:nowrap}
+nav a.on{background:var(--acc);color:#111;font-weight:700}
+.v{display:none}.v.on{display:block}
+h2{margin:6px 0 2px;font-size:22px}h3{margin:18px 0 6px;font-size:14px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+p.lead{color:var(--mute);margin:0 0 10px}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;margin-left:8px;vertical-align:middle;border:1px solid}
+.b-live{color:var(--ok);border-color:var(--ok)}.b-tpl{color:var(--acc);border-color:var(--acc)}.b-later{color:var(--mute);border-color:var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:40px}
+button.go{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+button[disabled]{opacity:.45}
+select,input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600}
+.n{font-size:26px;font-weight:800}.mute{color:var(--mute)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.step{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.step:last-child{border:0}
+.drag{display:flex;gap:6px;flex-wrap:wrap}.drag span{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}.drag span:before{content:"\2630  ";color:var(--mute)}
+.note{border-left:3px solid var(--acc);padding:6px 10px;color:var(--mute);margin:10px 0;font-size:13px}
+.err{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}
+.gs{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.gs img,.gs .ph{width:64px;height:64px;flex:0 0 64px;object-fit:contain;background:rgba(255,255,255,.06);border-radius:6px}.gs .x{flex:1;min-width:0}.gs button{flex:0 0 auto}
+.gs input[type=text]{flex:1;min-width:0}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px -4px}
+.gc{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:10px;padding:4px;min-width:0}
+.gc img{width:100%;aspect-ratio:1;max-height:260px;object-fit:contain;background:rgba(255,255,255,.06);border-radius:6px}
+.gc .nm{font-size:12px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:3.75em}
+.gc .pc{font-weight:700;font-size:13px}.gc .sm{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc button{margin-top:auto;width:100%;padding:8px 2px;font-size:13px}
+.gc .op{display:block;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px 2px;font-size:13px;color:var(--acc);text-decoration:none;min-height:36px}
+.gc.hot{border-color:var(--acc);background:rgba(242,182,48,.10)}[hidden]{display:none!important}.gc.sel{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}
+.nr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.nr input{margin-top:3px;width:20px;height:20px;flex:none}.nr>span{min-width:0;flex:1}.nr>span>*{display:block}.nr .old{text-decoration:line-through;font-size:13px}.nr .sm{font-size:12px}
+/* PC: nav on top. Phones and tablets keep it at the bottom. */
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+nav{order:1;border-top:0;border-bottom:1px solid var(--line);padding:6px 14px;justify-content:center}
+main{order:2}
+}
+</style></head><body>
+<div id="top"><b>TCG Control Room</b><span><a href="/app/" style="color:var(--acc);text-decoration:none;border:1px solid var(--acc);border-radius:99px;padding:4px 10px">Show Mode &rarr;</a></span></div>
+<main>
+
+<section class="v" id="v-home"><h2>Home <span class="badge b-live">Live</span></h2><p class="lead">One button runs the routine. The setup for each step lives in its own tab.</p>
+<div class="card"><button class="go" id="rtGo" style="width:100%;min-height:56px;font-size:17px">Run the routine</button>
+<div class="mute" style="margin-top:8px">Checks links, refreshes prices, sorts the tab with a backup first, and logs every price with its change since the last update.</div></div>
+<div id="rtMsg" class="note" hidden></div>
+<div id="rtSteps"></div>
+<div id="rtOut"></div>
+<h3>Last run</h3><div id="rtLast"><div class="card mute">Nothing yet.</div></div></section>
+
+<section class="v" id="v-show"><h2>Show mode <span class="badge b-live">Live</span></h2><p class="lead">Phone price list for shows. Built and working.</p><a href="/app/"><button class="go">Open Show Mode</button></a></section>
+
+<section class="v" id="v-sort"><h2>Sort &amp; controls <span class="badge b-live">Live</span></h2><p class="lead">Preview shows the new order and changes nothing. Test on a copy proves the sort and the Undo on two TEST tabs. Sort for real makes a backup first.</p>
+<div class="row"><select id="spTab"><option>Inventory - Sealed</option></select><label>Quantity <select id="spQty"><option value="high">Most first</option><option value="low">Fewest first</option><option value="off">Not used</option></select></label><label>Type <select id="spType"><option value="off">Not used</option><option value="on">Used</option></select></label><button class="go" id="spGo">Preview result</button><button id="spTest">Test on a copy</button><button id="spRun">Sort for real</button><button id="spUndo">Undo last sort</button></div>
+<div id="spAsk" class="card" hidden></div>
+<div id="spMsg" class="note">Order: quantity, then brand, then type, then name. Quantity 0 always goes last. Tap Preview result to see it.</div>
+<div id="spLock"></div>
+<div id="spRes"></div>
+<div id="spOut"></div></section>
+
+<section class="v" id="v-prices"><h2>Prices <span class="badge b-live">Live</span></h2><p class="lead">Prices come from the free TCGplayer product list (TCGCSV), which updates once a day. Check prices shows what would change and writes nothing. Refresh writes the new prices and logs each one with its change in the PRICE LOG tab.</p>
+<div class="row"><button class="go" id="prDry">Check prices</button><button id="prGo">Refresh prices now</button></div>
+<div id="prAsk" class="card" hidden></div>
+<div id="prMsg" class="note">Tap Check prices. Nothing is changed until you tap Refresh.</div>
+<div id="prOut"></div></section>
+
+<section class="v" id="v-singles"><h2>Singles adder <span class="badge b-tpl">Template</span></h2><p class="lead">Bonus, after sorting and prices.</p>
+<div class="card"><b>1. Upload photos</b><div class="mute">Photo goes to the site.</div></div><div class="card"><b>2. Confirm the match</b><div class="mute">Pick the right card from the link matcher queue.</div></div><div class="card"><b>3. Paid and trade note</b><div class="mute">Trade note doubles as the card's notes. Flag "Sending to PSA".</div></div>
+<div class="row"><button disabled>Send all to the sheet and site</button><button disabled>Make PSA submission list</button></div></section>
+
+<section class="v" id="v-links"><h2>Link matcher <span class="badge b-live">Live</span></h2><p class="lead">Products with no TCGplayer link. Each one gets up to 3 guesses with how sure the match is. Anything 90% or better is already picked for you. Tap Pick this to change a pick or to pick one yourself, then tap Apply links at the bottom to save them all at once. Each product takes its full TCGplayer name, and the picture and price follow.</p>
+<div class="row"><button class="go" id="lkGo">Load the list</button><label><input type="checkbox" id="lkStock" checked> In stock only</label></div>
+<div id="lkMsg" class="note">Tap Load the list. Nothing is saved until you tap Apply links.</div>
+<div id="lkOut"></div>
+<div class="row" id="lkBar" hidden><button class="go" id="lkApply" disabled>Apply 0 links</button><span id="lkApMsg" class="mute"></span></div>
+<h2 style="margin-top:26px">Names <span class="badge b-live">Live</span></h2><p class="lead">Every linked product takes its full TCGplayer name, and the sheet gets a Set column. Check names shows every change first and writes nothing.</p>
+<div class="row"><button class="go" id="nmDry">Check names</button><button id="nmGo" disabled>Update names now</button><button id="nmUndo">Undo names</button></div>
+<div id="nmAsk" class="card" hidden></div>
+<div id="nmMsg" class="note">Tap Check names. Nothing changes until you tap Update names now.</div>
+<div id="nmOut"></div></section>
+
+<section class="v" id="v-reports"><h2>Reports <span class="badge b-tpl">Template</span></h2><p class="lead">Charts from the sheet, plus dated PDFs and a share link for Nic.</p>
+<div class="card"><b>Revenue vs profit by month</b><div class="mute">chart goes here</div></div><div class="card"><b>Revenue by channel</b><div class="mute">chart goes here</div></div>
+<div class="row"><button disabled>Make this week's PDF</button><button disabled>Copy share link for Nic</button></div></section>
+
+<section class="v" id="v-alerts"><h2>Alerts <span class="badge b-tpl">Template</span></h2><p class="lead">Checked after every price refresh.</p>
+<div class="card"><b class="err">Price drop</b> Hobbit Gift Bundle fell 16.4%. About -$2,600 on 138 held. <button style="float:right">Dismiss</button></div>
+<div class="card"><b class="ok">Price jump</b> Spiderman Collector Omega rose 16.9%. <button style="float:right">Dismiss</button></div>
+<div class="card"><b class="warn">Missing price</b> 25 errors, 62 never priced.</div>
+<h3>Rule</h3><div class="card row">Alert when a price moves more than <input type="number" value="15" style="width:64px"> % <select><option>This page only</option><option>Email</option><option>Phone push</option></select></div></section>
+
+<section class="v" id="v-log"><h2>Run log &amp; undo <span class="badge b-tpl">Template</span></h2><p class="lead">Every run is recorded, every sort makes a backup first.</p>
+<div class="card"><table><tr><th>When</th><th>Step</th><th>Result</th><th></th></tr><tr><td>Nov 12 9:14</td><td>Sort + re-align</td><td class="ok">232 rows, 0 mismatches</td><td><button>Undo</button></td></tr><tr><td>Nov 12 9:13</td><td>Backup</td><td class="ok">kept last 6</td><td></td></tr></table></div></section>
+
+<section class="v" id="v-more"><h2>More <span class="badge b-later">Later</span></h2><p class="lead">Stickers and extras. Kept separate so nothing else depends on them.</p>
+<div class="card"><b>Stickers</b><div class="mute">2x2 price stickers from the Show Mode list. Needs a printer choice first.</div></div>
+<div class="card"><b>Extras menu</b><div class="mute">Weekly snapshot, duplicate finder, restock radar, card-from-photo. Untick what Nic doesn't want.</div></div></section>
+</main>
+<nav id="nav"><a href="#home">Home</a><a href="#show">Show</a><a href="#sort">Sort</a><a href="#prices">Prices</a><a href="#singles">Singles</a><a href="#links">Links</a><a href="#reports">Reports</a><a href="#alerts">Alerts</a><a href="#log">Log</a><a href="#more">More</a></nav>
+<script>
+(function(){var v=['home','show','sort','prices','singles','links','reports','alerts','log','more'];
+function go(){var h=(location.hash||'#home').slice(1);if(v.indexOf(h)<0)h='home';
+v.forEach(function(x){document.getElementById('v-'+x).classList.toggle('on',x===h)});
+[].forEach.call(document.querySelectorAll('#nav a'),function(a){var on=a.getAttribute('href')==='#'+h;a.classList.toggle('on',on);if(on)a.scrollIntoView({inline:'center',block:'nearest'})});
+document.querySelector('main').scrollTop=0}
+window.addEventListener('hashchange',go);go()})();
+
+(function(){var APP='https://script.google.com/macros/s/AKfycbwF083GAceTjY_wIxnv3cnfIdJPKsy6ND8nqyNv01DDGdpTqn0HJ-XT4zft50BsR0vJHQ/exec';
+function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function $(i){return document.getElementById(i)}
+function chips(a){return a.length?'<div class="drag" style="text-transform:capitalize">'+a.map(function(x,i){return '<span>'+(i+1)+'. '+esc(x)+'</span>'}).join('')+'</div>':'<span class="mute">A to Z</span>'}
+function show(p){
+  if(p.error){$('spMsg').textContent=p.error;return}
+  var o=p.options||{},blank=p.list.filter(function(r){return !r.name}).length,h='';
+  h+='<div class="grid"><div class="card"><div class="mute">Rows</div><div class="n">'+p.rows+'</div></div><div class="card"><div class="mute">Would move</div><div class="n">'+p.moved+'</div></div><div class="card"><div class="mute">Quantity 0'+(o.zeroLast?' (go last)':'')+'</div><div class="n">'+p.zero+'</div></div></div>';
+  if(p.cache){var c=p.cache;h+='<h3>Prices attached to the right product</h3><div class="card"><b class="'+(c.off?'warn':'ok')+'">'+c.lined+' matched, '+c.off+' not matched</b> <span class="mute">&middot; '+c.noId+' rows have no TCGplayer link yet</span>'+(c.shifted?'<div class="mute" style="margin-top:6px">'+c.shifted+' matched rows read their price from a different row number in '+esc(c.name)+'. Prices are right today, but a sort has to carry that link with each row. The Run step will handle it.</div>':'')+(c.off?'<table style="margin-top:8px"><tr><th>Row</th><th>Product</th><th>Reads '+esc(c.name)+' row</th><th>Found there</th></tr>'+c.offList.map(function(r){return '<tr><td>'+r.row+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.cacheRow)+'</td><td class="warn">'+esc(r.cacheId||'no price row')+'</td></tr>'}).join('')+'</table>'+(c.off>c.offList.length?'<div class="mute">and '+(c.off-c.offList.length)+' more</div>':''):'')+'</div>'}
+  h+='<h3>Sorted by</h3><div class="card">'+(o.zeroLast?'In stock first, quantity 0 at the bottom. Then ':'')+(o.qty==='off'?'':'quantity ('+(o.qty==='low'?'fewest first':'most first')+'), then ')+'brand, then '+(o.type==='on'?'type, then ':'')+'name A to Z.</div>';
+  h+='<h3>Brand order</h3><div class="card">'+(String(o.brandDir).indexOf('Custom')===0?chips(o.brandOrder||[]):esc(o.brandDir))+(p.unlistedBrands&&p.unlistedBrands.length?'<div class="warn" style="margin-top:6px">Not in your list, go last: '+esc(p.unlistedBrands.join(', '))+'</div>':'')+'</div>';
+  h+='<h3>Type order</h3><div class="card">'+(String(o.typeDir).indexOf('Custom')===0?chips(o.typeOrder||[]):esc(o.typeDir))+(p.unlistedTypes&&p.unlistedTypes.length?'<div class="warn" style="margin-top:6px">Not in your list, go last: '+esc(p.unlistedTypes.join(', '))+'</div>':'')+'</div>';
+  h+='<h3>Order after sorting'+(blank?' ('+blank+' blank rows go to the bottom)':'')+'</h3><div class="card" style="overflow-x:auto"><table><tr><th>New row</th><th>Was</th><th>Brand</th><th>Type</th><th>Product</th><th>Qty</th></tr>';
+  var lb=null;p.list.forEach(function(r){if(!r.name)return;var k=r.brand+'|'+r.type;h+='<tr'+(k!==lb&&lb!==null?' style="border-top:2px solid var(--acc)"':'')+'><td>'+r.to+'</td><td class="'+(r.to!==r.from?'warn':'mute')+'">'+r.from+'</td><td>'+esc(r.brand)+'</td><td>'+esc(r.type)+'</td><td>'+esc(r.name)+'</td><td>'+r.qty+'</td></tr>';lb=k});
+  h+='</table></div>';$('spOut').innerHTML=h;
+  $('spMsg').textContent='Preview only. Nothing was changed in the sheet. Checked '+new Date(p.at).toLocaleString()+'.';
+}
+function busy(on){['spGo','spTest','spRun','spUndo','spQty','spType'].forEach(function(i){$(i).disabled=on})}
+function why(e){return e==='bad pin'?'The PIN did not work. Sign in again in Show Mode.':e==='unknown action'?'The sheet script does not have this step yet.':e==='locked'?'Locked. Sort for real and Undo stay off until a real PIN replaces the test PIN.':e==='blocked'?'Stopped before changing anything: some formulas would break if rows moved. They are listed below.':e==='confirm missing'?'That needs a second tap to confirm.':String(e)}
+function post(body,msg,done){
+  var pin=g('pin');if(!pin){$('spMsg').innerHTML='Sign in first: open <a href="/app/" style="color:var(--acc)">Show Mode</a>, enter the username and PIN, then come back.';return}
+  body.pin=pin;body.tab=$('spTab').value;if(msg){$('spMsg').textContent=msg;busy(true)}
+  fetch(APP,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain'}}).then(function(r){return r.json()}).then(function(j){
+    if(msg)busy(false);if(!j.ok){if(msg)$('spMsg').textContent=why(j.error);return}done(j)
+  }).catch(function(){if(msg){busy(false);$('spMsg').textContent='Could not reach the sheet. Check the connection and try again.'}})}
+function chk(c){if(!c)return '';var l=(c.crossList||[]).concat(c.relList||[]);
+  if(!c.cross&&!c.rel)return '<div class="card"><b class="ok">Safe to sort</b> <span class="mute">&middot; no formula in these rows points at another row or another tab, apart from the price link the sort rebuilds.</span></div>';
+  return '<div class="card"><b class="err">'+(c.cross+c.rel)+' formulas would break if rows moved</b><table style="margin-top:8px"><tr><th>Cell</th><th>Formula</th></tr>'+l.map(function(x){return '<tr><td>'+esc(x.col)+x.row+'</td><td>'+esc(x.f)+'</td></tr>'}).join('')+'</table><div class="mute">Sort for real stays blocked until these are fixed.</div></div>'}
+function when(iso){var t=new Date(iso);return isNaN(t)?'':t.toLocaleString()}
+function status(){post({action:'sortStatus'},'',function(j){statusShow(j)})}
+function statusShow(j){var s=j.status||{},b=(s.backups||[]).slice().reverse(),h='';
+  h+='<div class="card"><b class="'+(s.locked?'warn':'ok')+'">'+(s.locked?'Sort for real is locked':'Sort for real is unlocked')+'</b> <span class="mute">&middot; '+(s.locked?'it turns on when a real PIN replaces the test PIN. Preview and Test on a copy work now.':'every sort makes a backup first.')+'</span>';
+  if(b.length)h+='<table style="margin-top:8px"><tr><th>Sorted</th><th>Backup tab</th><th></th></tr>'+b.map(function(e){return '<tr><td>'+esc(when(e.at))+'</td><td>'+esc(e.tabBackup)+'</td><td class="mute">'+(e.undone?'undone':'')+'</td></tr>'}).join('')+'</table><div class="mute">The last 6 backups are kept as tabs in the sheet.</div>';
+  if(s.qty)$('spQty').value=s.qty;if(s.type)$('spType').value=s.type;$('spLock').innerHTML=h+'</div>'}
+$('spType').onchange=function(){$('spAsk').hidden=true;post({action:'sortSet',type:$('spType').value},'Saving the order...',function(j){if(j.status&&j.status.error){$('spMsg').textContent=j.status.error;return}statusShow(j);$('spGo').click()})};
+$('spQty').onchange=function(){$('spAsk').hidden=true;post({action:'sortSet',qty:$('spQty').value},'Saving the order...',function(j){if(j.status&&j.status.error){$('spMsg').textContent=j.status.error;return}statusShow(j);$('spGo').click()})};
+function ask(text,yes,fn){var a=$('spAsk');a.innerHTML='<div>'+text+'</div><div class="row" style="margin-top:10px"><button class="go" id="spYes">'+yes+'</button><button id="spNo">Cancel</button></div>';a.hidden=false;
+  $('spNo').onclick=function(){a.hidden=true};$('spYes').onclick=function(){a.hidden=true;fn()}}
+function line(ok,t){return '<div class="step"><b class="'+(ok?'ok':'err')+'">'+(ok?'Pass':'FAIL')+'</b><div>'+t+'</div></div>'}
+$('spGo').onclick=function(){$('spAsk').hidden=true;post({action:'sortPreview'},'Reading the sheet...',function(j){show(j.preview);if(j.preview&&!j.preview.error)$('spOut').insertAdjacentHTML('afterbegin',chk(j.preview.checks));status()})};
+$('spTest').onclick=function(){$('spAsk').hidden=true;post({action:'sortTest'},'Sorting a copy and undoing it. This takes about a minute...',function(j){var t=j.test||{};
+  if(t.error){$('spMsg').textContent=why(t.error);$('spRes').innerHTML=chk(t.checks);return}
+  var all=t.pricesSame&&t.orderOk&&!t.idWrong&&t.undoOk!==false;
+  $('spRes').innerHTML='<h3>Test on a copy</h3><div class="card"><b class="'+(all?'ok':'err')+'">'+(all?'Passed':'Did not pass')+'</b> <span class="mute">&middot; '+t.rows+' rows, '+t.moved+' moved &middot; '+esc(when(t.at))+'</span>'+
+    line(t.orderOk,'Rows landed in the order the preview showed.')+
+    line(t.pricesSame,'Every product kept the same price it had before the sort.'+(t.diffs&&t.diffs.length?' '+t.diffs.length+' did not.':''))+
+    line(!t.idWrong,t.idMatched+' price rows sit beside the right product ID'+(t.idWrong?', '+t.idWrong+' do not.':'.'))+
+    (t.undoOk==null?'':line(t.undoOk,t.undoOk?'Undo put every cell back exactly as it was.':'Undo left differences: '+t.undoCells+' rows on the tab, '+t.undoCache+' price rows.'))+
+    '<div class="mute" style="margin-top:8px">Look at the result in the sheet: tabs '+esc(t.testTab)+' and '+esc(t.testCache)+'. Your real tab was not touched.</div></div>';
+  $('spMsg').textContent=all?'Test passed. Nothing in the real tab changed.':'Test did not pass. Do not sort the real tab yet.'})};
+$('spRun').onclick=function(){ask('Sort the real <b>'+esc($('spTab').value)+'</b> tab now? A backup of the tab and its prices is made first, and Undo last sort puts it back.','Yes, sort it',function(){
+  post({action:'sortRun',confirm:'SORT'},'Backing up, then sorting...',function(j){var r=j.run||{};
+    if(r.error){$('spMsg').textContent=why(r.error);$('spRes').innerHTML=chk(r.checks);status();return}
+    $('spRes').innerHTML='<h3>Sorted</h3><div class="card"><b class="ok">Done</b> <span class="mute">&middot; '+r.rows+' rows, '+r.moved+' moved &middot; '+esc(when(r.at))+'</span><div class="mute" style="margin-top:6px">Backup tabs: '+esc(r.backup)+' and '+esc(r.cacheBackup)+'.</div></div>';
+    $('spOut').innerHTML='';$('spMsg').textContent='Sorted. Undo last sort puts it back.';status()})})};
+$('spUndo').onclick=function(){ask('Undo the last sort? The tab goes back to exactly how it was before that sort. Anything typed into those rows since then is lost.','Yes, undo it',function(){
+  post({action:'sortUndo',confirm:'UNDO'},'Putting the tab back...',function(j){var r=j.undo||{};
+    if(r.error){$('spMsg').textContent=why(r.error);status();return}
+    $('spRes').innerHTML='<h3>Undone</h3><div class="card"><b class="ok">Restored</b> <span class="mute">&middot; '+r.rows+' rows put back from '+esc(r.restored)+'.</span></div>';
+    $('spOut').innerHTML='';$('spMsg').textContent='The sort from '+when(r.from)+' was undone.';status()})})};
+function enter(){if(location.hash==='#sort'&&g('pin')&&!$('spLock').innerHTML)status()}
+window.addEventListener('hashchange',enter);enter();
+
+// ---- Links ----
+function api(body){var pin=g('pin');if(!pin)return Promise.reject('signin');body.pin=pin;
+  return fetch(APP,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain'}}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw j.error;return j})}
+var LK=[],lkRun=0;
+function lkErr(e){return e==='signin'?'Sign in first in Show Mode, then come back.':e==='bad pin'?'The PIN did not work. Sign in again in Show Mode.':e==='moved'?'The sheet changed since this list was loaded. Load the list again.':e==='has link'?'That row already has a link. Load the list again.':e==='unknown action'?'The sheet script does not have this step yet.':(e&&e.message)?'Could not reach the sheet. Check the connection and try again.':String(e)}
+function money(p){return p>0?'$'+Number(p).toFixed(2):'no price yet'}
+function lkCard(r){
+  var h='<div class="row"><b>'+esc(r.name)+'</b><span class="mute">'+esc(r.brand)+' &middot; '+esc(r.type)+' &middot; qty '+r.qty+' &middot; row '+r.row+'</span></div>';
+  if(r.msg)h+='<div class="warn" style="margin-top:6px">'+esc(r.msg)+'</div>';
+  if(r.state==='saved'){var s=r.saved;return h+'<div class="gs"><img alt="" src="https://tcgplayer-cdn.tcgplayer.com/product/'+esc(s.pid)+'_200w.jpg" onerror="this.style.visibility=\'hidden\'"><div class="x"><b class="ok">Saved</b> '+esc(s.name||'Pasted link')+'<div class="mute">'+(s.renamed?'Renamed. It was: '+esc(s.oldName)+'. ':'')+(s.priced?'Price filled: '+money(s.price):'Price fills on the next price refresh')+'</div></div><button data-act="undo" data-row="'+r.row+'">Undo</button></div>'}
+  if(r.state==='wait')return h+'<div class="mute" style="margin-top:6px">Waiting its turn...</div>';
+  if(r.state==='loading')return h+'<div class="mute" style="margin-top:6px">Looking for matches...</div>';
+  var G=(r.g&&r.g.guesses)||[];
+  if(!G.length)h+='<div class="mute" style="margin-top:6px">'+esc((r.g&&r.g.note)||'No close match in the product list. Paste the link below.')+'</div>';
+  if(G.length){h+='<div class="g3">';G.slice(0,3).forEach(function(x,i){var pc=Math.round(x.score*100),hot=pc>=90;h+='<div class="gc'+(hot?' hot':'')+(r.sel===i?' sel':'')+'"><img alt="" loading="lazy" src="https://tcgplayer-cdn.tcgplayer.com/product/'+esc(x.pid)+'_400w.jpg" onerror="this.style.visibility=\'hidden\'"><div class="nm" title="'+esc(x.name)+'">'+esc(x.name)+'</div><div class="pc'+(hot?' ok':'')+'">'+pc+'% sure</div><div class="sm">'+money(x.price)+'</div><div class="sm mute">'+esc(x.set)+'</div><button class="'+(r.sel===i?'go':'')+'" data-act="pick" data-row="'+r.row+'" data-i="'+i+'">'+(r.sel===i?'Picked &#10003;':'Pick this')+'</button><a class="op" target="_blank" rel="noopener" href="'+esc(x.url)+'">Open &#8599;</a></div>'});h+='</div>'}
+  return h+'<div class="gs"><input type="text" placeholder="Or paste a TCGplayer product link" data-paste="'+r.row+'"><button data-act="paste" data-row="'+r.row+'">Save link</button><a target="_blank" rel="noopener" style="color:var(--acc)" href="https://www.tcgplayer.com/search/all/product?q='+encodeURIComponent(r.name+' '+(r.type==='Unique'?'':r.type))+'">Search</a></div>'}
+function lkDraw(r){var el=$('lk-'+r.row);if(el)el.innerHTML=lkCard(r)}
+function lkShown(){var st=$('lkStock').checked;return LK.filter(function(r){return !st||r.qty>0})}
+function lkAll(){var l=lkShown();$('lkOut').innerHTML=l.map(function(r){return '<div class="card" id="lk-'+r.row+'">'+lkCard(r)+'</div>'}).join('')||'<div class="card ok">Nothing left to link here.</div>'}
+function lkNext(run){if(run!==lkRun)return;var r=lkShown().filter(function(x){return x.state==='wait'})[0];
+  if(!r){$('lkMsg').textContent='All matches loaded. Nothing is saved until you tap Apply links.';return}
+  r.state='loading';lkDraw(r);
+  api({action:'linkGuess',name:r.name,brand:r.brand,type:r.type}).then(function(j){r.g=j.guess;r.sel=(r.g.best&&r.g.guesses&&r.g.guesses.length)?0:null;r.state='ready'},function(e){r.g={guesses:[],note:lkErr(e)};r.state='ready'}).then(function(){lkDraw(r);lkCount();lkNext(run)})}
+$('lkGo').onclick=function(){var run=++lkRun;$('lkMsg').textContent='Reading the sheet...';$('lkGo').disabled=true;
+  api({action:'linkList'}).then(function(j){$('lkGo').disabled=false;var L=j.links;LK=L.list.map(function(r){r.state='wait';return r});
+    $('lkMsg').textContent=L.linked+' of '+L.rows+' products have a link. '+L.inStock+' in stock still need one. Finding matches...';lkAll();lkCount();lkNext(run)},
+  function(e){$('lkGo').disabled=false;$('lkMsg').textContent=lkErr(e)})};
+$('lkStock').onchange=function(){lkAll();lkCount();lkNext(lkRun)};
+var lkBusy=false;
+function lkPicked(){return lkShown().filter(function(r){return r.state==='ready'&&r.sel!=null&&r.g&&r.g.guesses[r.sel]})}
+function lkCount(){var n=lkPicked().length;$('lkBar').hidden=!LK.length;$('lkApply').textContent='Apply '+n+' link'+(n===1?'':'s');$('lkApply').disabled=lkBusy||!n}
+function lkSave(r,pick,url){var body={action:'linkSave',rename:true,row:r.row,name:r.name,brand:r.brand,type:r.type,url:url};if(pick){body.cat=pick.cat;body.gid=pick.gid}
+  return api(body).then(function(j){var s=j.save;if(s.error){r.msg=lkErr(s.error);lkDraw(r);return false}
+    r.msg='';r.state='saved';r.sel=null;r.saved={url:s.url,was:s.was,pid:s.pid,priced:s.priced,price:s.price,name:s.name||(pick&&pick.name),renamed:!!s.renamed,oldName:s.oldName};if(s.renamed)r.name=s.name;lkDraw(r);return true},function(e){r.msg=lkErr(e);lkDraw(r);return false})}
+$('lkOut').onclick=function(e){var b=e.target.closest('button[data-act]');if(!b||lkBusy)return;var r=LK.filter(function(x){return x.row==b.dataset.row})[0];if(!r)return;
+  var act=b.dataset.act;
+  if(act==='pick'){var i=Number(b.dataset.i);r.sel=r.sel===i?null:i;lkDraw(r);lkCount();return}
+  if(act==='undo'){var body={action:'linkUndo',row:r.row,name:r.name,brand:r.brand,type:r.type,url:r.saved.url,was:r.saved.was,priced:r.saved.priced,renamed:r.saved.renamed,oldName:r.saved.oldName};b.disabled=true;
+    api(body).then(function(j){if(j.undo&&j.undo.error){r.msg=lkErr(j.undo.error);lkDraw(r);return}if(r.saved.renamed)r.name=r.saved.oldName;r.state='ready';r.saved=null;r.msg='';lkDraw(r);lkCount()},function(e){r.msg=lkErr(e);lkDraw(r)});return}
+  var inp=$('lkOut').querySelector('input[data-paste="'+r.row+'"]'),url=(inp.value||'').trim().split('?')[0];if(!url){r.msg='Paste the link first.';lkDraw(r);return}
+  [].forEach.call($('lk-'+r.row).querySelectorAll('button'),function(x){x.disabled=true});lkSave(r,null,url).then(lkCount)};
+$('lkApply').onclick=function(){var L=lkPicked(),n=L.length,k=0,ok=0;if(!n||lkBusy)return;lkBusy=true;lkCount();
+  (function next(){if(k>=n){lkBusy=false;lkCount();$('lkApMsg').textContent='Saved '+ok+' of '+n+' links.'+(ok<n?' The ones that did not save say why on their card.':' Each card has an Undo.');return}
+    var r=L[k++];$('lkApMsg').textContent='Saving '+k+' of '+n+'...';var pick=r.g.guesses[r.sel];lkSave(r,pick,pick.url).then(function(y){if(y)ok++;next()})})()};
+
+// ---- Names ----
+var NM=null,NMFLAG={dup:'Two rows share this link. Check it before renaming.',low:'The two names look very different. Check the link before renaming.'};
+function nmBusy(b){['nmDry','nmGo','nmUndo'].forEach(function(i){$(i).disabled=b});if(!b)$('nmGo').disabled=!(NM&&NM.items.length)}
+function nmLoop(dry,skip,tick){var S={items:[],miss:[],same:0,linked:0,renamed:0,skipped:0};
+  function step(after){return api({action:'nameStep',dry:dry,after:after,skip:skip}).then(function(j){var n=j.names;if(n.error)throw n.error;
+    S.items=S.items.concat(n.items);S.miss=S.miss.concat(n.miss);S.same+=n.same;S.renamed+=n.renamed;S.skipped+=n.skipped;S.linked=n.linked;tick(n.done,n.total);
+    return n.next?step(n.next):S})}
+  return step('')}
+function nmMiss(S){return S.miss.length?'<div class="card"><b class="warn">'+S.miss.length+' could not be read</b>'+S.miss.map(function(m){return '<div class="mute" style="margin-top:6px">Row '+m[0]+': '+esc(m[1])+'. '+esc(m[3])+'</div>'}).join('')+'</div>':''}
+function nmList(S){var L=S.items.slice().sort(function(a,b){return (a[4]?0:1)-(b[4]?0:1)||a[0]-b[0]});
+  return '<div class="card"><b>'+L.length+' names would change</b><div class="mute">Old name crossed out, new name under it. Untick any you want left alone.</div>'+L.map(function(x){
+    return '<label class="nr"><input type="checkbox" data-k="'+x[0]+':'+esc(x[5])+'"'+(x[4]?'':' checked')+'><span><span class="mute old">'+esc(x[1])+'</span><b>'+esc(x[2])+'</b><span class="mute sm">'+esc(x[3])+' &middot; row '+x[0]+'</span>'+(x[4]?'<span class="warn sm">'+NMFLAG[x[4]]+'</span>':'')+'</span></label>'}).join('')+'</div>'}
+function nmTick(d,t){$('nmMsg').textContent='Reading TCGplayer names... set '+d+' of '+t}
+$('nmDry').onclick=function(){$('nmAsk').hidden=true;NM=null;nmBusy(true);$('nmOut').innerHTML='';$('nmMsg').textContent='Reading the sheet...';
+  nmLoop(true,[],nmTick).then(function(S){NM=S;nmBusy(false);var f=S.items.filter(function(x){return x[4]}).length;
+    $('nmMsg').textContent=S.linked+' linked products. '+S.same+' already match TCGplayer. '+S.items.length+' would change'+(f?', and '+f+' of those are unticked so you can check the link first':'')+'. Nothing was written.';
+    $('nmOut').innerHTML=(S.items.length?nmList(S):'<div class="card ok">Every linked product already has its TCGplayer name.</div>')+nmMiss(S)},
+  function(e){nmBusy(false);$('nmMsg').textContent=lkErr(e)})};
+$('nmGo').onclick=function(){if(!NM)return;var skip=[].map.call($('nmOut').querySelectorAll('input[data-k]'),function(c){return c.checked?null:c.dataset.k}).filter(Boolean),n=NM.items.length-skip.length,a=$('nmAsk');
+  if(!n){$('nmMsg').textContent='Nothing is ticked, so there is nothing to rename.';return}
+  a.innerHTML='<div>Rename '+n+' products in the sheet now?'+(skip.length?' The '+skip.length+' unticked stay as they are.':'')+' Every old name is kept in the Old name column, so Undo names puts them back.</div><div class="row" style="margin-top:10px"><button class="go" id="nmYes">Yes, rename</button><button id="nmNo">Not now</button></div>';a.hidden=false;
+  $('nmNo').onclick=function(){a.hidden=true};
+  $('nmYes').onclick=function(){a.hidden=true;NM=null;nmBusy(true);$('nmOut').innerHTML='';$('nmMsg').textContent='Renaming...';
+    nmLoop(false,skip,function(d,t){$('nmMsg').textContent='Renaming... set '+d+' of '+t}).then(function(S){nmBusy(false);
+      $('nmMsg').textContent='Renamed '+S.renamed+' products.'+(S.skipped?' Left '+S.skipped+' alone.':'')+' The Set, TCGplayer name and Old name columns are at the far right of the sheet. Run the sort or the routine to put the new names in order.';
+      $('nmOut').innerHTML=nmMiss(S)},
+    function(e){nmBusy(false);$('nmMsg').textContent=lkErr(e)+' Some names may already be changed. Tap Check names to see what is left.'})}};
+$('nmUndo').onclick=function(){var a=$('nmAsk');
+  a.innerHTML='<div>Put back the old name on every renamed product?</div><div class="row" style="margin-top:10px"><button class="go" id="nmUYes">Yes, put them back</button><button id="nmNo">Not now</button></div>';a.hidden=false;
+  $('nmNo').onclick=function(){a.hidden=true};
+  $('nmUYes').onclick=function(){a.hidden=true;NM=null;nmBusy(true);$('nmOut').innerHTML='';$('nmMsg').textContent='Putting the old names back...';
+    api({action:'nameUndo'}).then(function(j){nmBusy(false);var u=j.undo;if(u.error){$('nmMsg').textContent=lkErr(u.error);return}
+      $('nmMsg').textContent=u.restored?'Put back '+u.restored+' old names.':'There were no old names to put back.'},function(e){nmBusy(false);$('nmMsg').textContent=lkErr(e)})}};
+
+// ---- Prices and the routine ----
+var TAB='Inventory - Sealed';
+function usd(x){return '$'+Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function usd0(x){return '$'+Math.round(Math.abs(x)).toLocaleString('en-US')}
+function sgn(x){return x<0?'-':'+'}
+function priceLoop(dry,tick){var S={items:[],miss:[],run:'',linked:0};
+  function step(after){return api({action:'priceStep',dry:dry,after:after,run:S.run}).then(function(j){var p=j.price||{};if(p.error)throw p.error;
+    S.run=p.run;S.linked=p.linked;S.items=S.items.concat(p.items);S.miss=S.miss.concat(p.miss);if(tick)tick(p.done,p.total);
+    return p.next?step(p.next):S})}
+  return step('')}
+function priceSum(S){var o={linked:S.linked,n:S.items.length,up:0,down:0,same:0,fresh:0,before:0,after:0,miss:S.miss.length,movers:[]};
+  S.items.forEach(function(x){var old=x[3],now=x[4],q=x[2]>0?x[2]:0;
+    if(!(old>0)){o.fresh++;return}
+    if(now>old)o.up++;else if(now<old)o.down++;else o.same++;o.before+=q*old;o.after+=q*now;
+    if(q>0&&now!==old)o.movers.push({name:x[1],qty:q,old:old,now:now,pct:Math.round(1000*(now-old)/old)/10,val:Math.round(q*(now-old))})});
+  o.before=Math.round(o.before);o.after=Math.round(o.after);
+  o.movers.sort(function(a,b){return Math.abs(b.val)-Math.abs(a.val)});o.movers=o.movers.slice(0,10);return o}
+function priceHtml(o,miss,dry){var d=o.after-o.before,h='';
+  h+='<div class="grid"><div class="card"><div class="mute">Prices '+(dry?'checked':'updated')+'</div><div class="n">'+o.n+'</div><div class="mute">of '+o.linked+' products with a link</div></div>'+
+    '<div class="card"><div class="mute">Up / down</div><div class="n"><span class="ok">'+o.up+'</span> / <span class="err">'+o.down+'</span></div><div class="mute">'+o.same+' the same, '+o.fresh+' had no price before</div></div>'+
+    '<div class="card"><div class="mute">In-stock value change</div><div class="n '+(d<0?'err':'ok')+'">'+sgn(d)+usd0(d)+'</div><div class="mute">'+usd0(o.before)+' to '+usd0(o.after)+', items that had a price before</div></div></div>';
+  if(o.movers&&o.movers.length)h+='<h3>Biggest moves, by dollars in stock</h3><div class="card" style="overflow-x:auto"><table><tr><th>Product</th><th>Qty</th><th>Was</th><th>Now</th><th>Change</th><th>In stock</th></tr>'+o.movers.map(function(m){var c=m.now<m.old?'err':'ok';return '<tr><td>'+esc(m.name)+'</td><td>'+m.qty+'</td><td>'+usd(m.old)+'</td><td>'+usd(m.now)+'</td><td class="'+c+'">'+(m.pct>0?'+':'')+m.pct+'%</td><td class="'+c+'">'+sgn(m.val)+usd0(m.val)+'</td></tr>'}).join('')+'</table></div>';
+  if(miss&&miss.length)h+='<h3>No price found</h3><div class="card"><table><tr><th>Row</th><th>Product</th><th>Why</th></tr>'+miss.map(function(m){return '<tr><td>'+m[0]+'</td><td>'+esc(m[1])+'</td><td class="warn">'+esc(m[3])+'</td></tr>'}).join('')+'</table></div>';
+  return h}
+function prBusy(on){$('prDry').disabled=on;$('prGo').disabled=on}
+function prRun(dry){$('prAsk').hidden=true;prBusy(true);$('prOut').innerHTML='';$('prMsg').textContent='Reading the sheet...';
+  priceLoop(dry,function(d,t){$('prMsg').textContent=(dry?'Checking':'Updating')+' prices: set '+d+' of '+t+'...'}).then(function(S){prBusy(false);
+    $('prOut').innerHTML=priceHtml(priceSum(S),S.miss,dry);
+    $('prMsg').textContent=dry?'Check only. Nothing was changed in the sheet.':'Prices updated. Each one is logged with its change in the PRICE LOG tab.'},
+  function(e){prBusy(false);$('prMsg').textContent=lkErr(e)})}
+$('prDry').onclick=function(){prRun(true)};
+$('prGo').onclick=function(){var a=$('prAsk');a.innerHTML='<div>Write new prices to the sheet now? The old price of every product is kept in the PRICE LOG tab.</div><div class="row" style="margin-top:10px"><button class="go" id="prYes">Yes, refresh</button><button id="prNo">Cancel</button></div>';a.hidden=false;
+  $('prNo').onclick=function(){a.hidden=true};$('prYes').onclick=function(){prRun(false)}};
+
+var RT={on:false,stop:false},RS=[];
+function rtDraw(){$('rtSteps').innerHTML=RS.length?'<div class="card">'+RS.map(function(r){var c=r[2]==='ok'?'ok':r[2]==='err'?'err':r[2]==='warn'?'warn':'mute',t=r[2]==='ok'?'Done':r[2]==='err'?'Stopped':r[2]==='warn'?'Done':r[2]==='run'?'Now':'Next';
+  return '<div class="step"><b class="'+c+'" style="flex:0 0 62px">'+t+'</b><div><b>'+r[0]+'</b><div class="mute">'+esc(r[1])+'</div></div></div>'}).join('')+'</div>':''}
+function rtSet(i,st,text){RS[i]=[RS[i][0],text,st];rtDraw()}
+function rtMsg(t){var m=$('rtMsg');m.hidden=!t;m.innerHTML=t||''}
+function rtCheck(){if(RT.stop)throw 'stopped'}
+function rtHtml(d){var h='';if(d.price)h+=priceHtml(d.price,d.missList,false);
+  if(d.links&&d.links.inStock)h+='<div class="card"><div class="row"><span class="warn">'+d.links.inStock+'</span> in-stock products still need a TCGplayer link <a href="#links" style="margin-left:auto;color:var(--acc)">Open Links</a></div></div>';
+  if(d.sort&&d.sort.backup)h+='<div class="card mute">Sorted '+d.sort.moved+' rows. Backup tab: '+esc(d.sort.backup)+'. Undo is on the <a href="#sort" style="color:var(--acc)">Sort</a> tab.</div>';
+  return h}
+function rtLast(){if(!g('pin'))return;api({action:'routineLast'}).then(function(j){var l=j.last;if(!l)return;
+  $('rtLast').innerHTML='<div class="card"><b>'+esc(when(l.at))+'</b><div class="mute" style="margin-top:4px">'+esc(l.text)+'</div></div>'+(RT.shown?'':l.data?rtHtml(l.data):'')},function(){})}
+function rtEnd(t){RT.on=false;$('rtGo').textContent='Run the routine';$('rtGo').disabled=false;rtMsg(t)}
+$('rtGo').onclick=function(){
+  if(RT.on){RT.stop=true;$('rtGo').disabled=true;rtMsg('Stopping after this step...');return}
+  if(!g('pin')){rtMsg('Sign in first: open <a href="/app/" style="color:var(--acc)">Show Mode</a>, enter the username and PIN, then come back.');return}
+  RT={on:true,stop:false,t0:Date.now(),shown:false};var R={sort:{}};RS=[['Link check','Waiting'],['Prices','Waiting'],['Sort','Waiting'],['Log','Waiting']];
+  $('rtGo').textContent='Stop';$('rtOut').innerHTML='';rtMsg('Running. Keep this page open.');rtSet(0,'run','Reading the sheet...');
+  api({action:'linkList'}).then(function(j){var L=j.links;R.links={rows:L.rows,linked:L.linked,inStock:L.inStock};
+    rtSet(0,L.inStock?'warn':'ok',L.linked+' of '+L.rows+' products have a link.'+(L.inStock?' '+L.inStock+' in stock still need one.':''));rtCheck();
+    rtSet(1,'run','Starting...');return priceLoop(false,function(d,t){rtSet(1,'run','Set '+d+' of '+t+'...');rtCheck()})})
+  .then(function(S){R.S=S;var o=R.o=priceSum(S),d=o.after-o.before;
+    rtSet(1,S.miss.length?'warn':'ok',o.n+' prices updated: '+o.up+' up, '+o.down+' down, '+o.fresh+' new.'+(S.miss.length?' '+S.miss.length+' not found.':'')+' In-stock value '+sgn(d)+usd0(d)+'.');rtCheck();
+    rtSet(2,'run','Checking the order...');return api({action:'sortPreview',tab:TAB})})
+  .then(function(j){var p=j.preview||{};if(p.error)throw p.error;
+    if(p.checks&&(p.checks.cross||p.checks.rel)){R.sort={error:'blocked'};rtSet(2,'err','Skipped: some formulas would break if rows moved. Open the Sort tab to see them.');return}
+    if(!p.moved){R.sort={moved:0};rtSet(2,'ok','Already in order. Nothing moved.');return}
+    rtCheck();rtSet(2,'run','Backing up, then sorting '+p.moved+' rows...');
+    return api({action:'sortRun',tab:TAB,confirm:'SORT'}).then(function(j){var r=j.run||{};
+      if(r.error){R.sort={error:r.error};rtSet(2,'err',why(r.error));return}
+      R.sort={moved:r.moved,backup:r.backup};rtSet(2,'ok',r.moved+' rows moved. Backup tab: '+r.backup+'.')})})
+  .then(function(){rtSet(3,'run','Saving the run...');var o=R.o,d=o.after-o.before;
+    R.data={links:R.links,price:o,missList:R.S.miss.slice(0,15),sort:R.sort,run:R.S.run};
+    var text='Links '+R.links.linked+' of '+R.links.rows+' ('+R.links.inStock+' in stock need one). Prices: '+o.n+' updated, '+o.up+' up, '+o.down+' down, '+o.fresh+' new, '+o.miss+' not found. In-stock value '+sgn(d)+usd0(d)+'. Sort: '+(R.sort.error?'skipped':(R.sort.moved||0)+' rows moved')+'.';
+    return api({action:'routineSave',summary:{text:text,backup:R.sort.backup||'',data:R.data}})})
+  .then(function(j){var sv=j.saved||{};rtSet(3,'ok','Every price is in the PRICE LOG tab with its change.'+(sv.logged?' The run is in the CONTROLS run log.':''));
+    RT.shown=true;$('rtOut').innerHTML=rtHtml(R.data);rtEnd('Done in '+Math.round((Date.now()-RT.t0)/1000)+' seconds.');rtLast()})
+  .catch(function(e){RS.forEach(function(r,i){if(r[2]==='run')rtSet(i,'err',e==='stopped'?'Stopped here.':lkErr(e))});
+    rtEnd(e==='stopped'?'Stopped. The steps marked Done stay done.':lkErr(e))})};
+function rtEnter(){var h=(location.hash||'#home').slice(1);if(h==='home'&&!RT.on&&!RT.shown)rtLast()}
+window.addEventListener('hashchange',rtEnter);rtEnter();
+})();
+</script></body></html>

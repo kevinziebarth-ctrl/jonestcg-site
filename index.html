@@ -110,6 +110,8 @@ section.band + section.band .inner { border-top: 1px solid var(--line); }
 /* When + How */
 .duo { display: grid; gap: 16px; grid-template-columns: 1fr; }
 @media (min-width: 860px) { .duo { grid-template-columns: 1.25fr .75fr; align-items: start; } }
+.sponsor { margin: 18px auto 0; max-width: 1000px; }
+.sponsor img { display: block; width: 100%; height: auto; border-radius: var(--r); border: 1px solid var(--line); }
 .panel { background: var(--navy-800); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cal-head h3 { font-size: 22px; }
@@ -253,6 +255,9 @@ footer nav a:hover { color: var(--cream); }
           <a class="btn ghost" href="mailto:thejonestcg@gmail.com">Email us</a>
           <div class="copyrow small"><span class="addr" id="emailAddr">thejonestcg@gmail.com</span><button class="copy" type="button" id="copyEmail" data-target="emailAddr">Copy</button></div>
         </div>
+      </div>
+      <div class="sponsor">
+        <img src="sponsors/2027-sponsor-banner.webp" width="1600" height="533" loading="lazy" alt="2027 proud sponsor of TCG Trade-N-Play x TCG Takeover, presented by M&amp;M Video Games">
       </div>
     </div>
   </section>

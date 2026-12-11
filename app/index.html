@@ -59,7 +59,7 @@ input.s{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);
 (function(){
 var LS={g:function(k){try{return localStorage.getItem(k)}catch(e){return null}},s:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 var $=function(i){return document.getElementById(i)};
-var APP='https://script.google.com/macros/s/AKfycbwF083GAceTjY_wIxnv3cnfIdJPKsy6ND8nqyNv01DDGdpTqn0HJ-XT4zft50BsR0vJHQ/exec';
+var APP='https://script.google.com/macros/s/AKfycbzz-vRh5dFIFrOnGzC5FoEPnht2KAoQSri0W236IHVMSdiDR4j0CDdbqCXNoXsILMkbsQ/exec';
 var items=[],type='ALL',brand='',mode='all',take={};try{take=JSON.parse(LS.g('take')||'{}')}catch(e){}
 // price rule: under $25 round up to the next $1; from $25 up round up to the next $5
 function price(p){return p<25?Math.ceil(p-1e-9):Math.ceil(p/5-1e-9)*5}

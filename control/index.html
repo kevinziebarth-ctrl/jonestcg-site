@@ -395,7 +395,8 @@ function rpCols(id,o){var W=RP.w,H=220,m={t:12,r:10,b:24,l:46},pw=W-m.l-m.r,ph=H
   RP.tips[id]={x:o.lab.map(function(l,i){return X(i)}),w:bw,top:m.t,h:ph,html:o.lab.map(function(l,i){return '<b>'+esc(l)+'</b>'+o.tip(i)})};
   return rpSvg(id,W,H,s,o.title)}
 function rpDraw(){var d=RP.d;if(!d)return;RP.w=Math.max(260,$('rpOut').clientWidth-26);RP.tips={};
-  var L=d.log||[],K=d.weeks||[],T=d.total,last=d.last||{},h='',E=L[L.length-1];
+  var L=d.log||[],T=d.total,last=d.last||{},h='',E=L[L.length-1],now=new Date(),p2=function(n){return (n<10?'0':'')+n},today=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate());
+  var K=(d.weeks||[]).filter(function(w){return w.end<today});
   h+='<div class="grid">';
   if(T)h+=rpTile('Sales, 2026',rpUsd(T.gross),rpNum(T.units)+' units sold')+rpTile('Profit on sales, 2026',rpUsd(T.profit),(T.gross?(100*T.profit/T.gross).toFixed(1):'0.0')+'% margin');
   if(E)h+=rpTile('Stock at cost',rpUsd(E.cost),'as of '+rpD(E.date,1))+rpTile('Stock at current prices',rpUsd(E.cur),E.noPrice?E.noPrice+' products have no price yet':'as of '+rpD(E.date,1));
@@ -411,7 +412,7 @@ function rpDraw(){var d=RP.d;if(!d)return;RP.w=Math.max(260,$('rpOut').clientWid
   else if(L.length===1)h+='<div class="card mute">One snapshot so far. The value and units charts start with the second one, next Wednesday.</div>';
   if(K.length){var wl=K.map(function(w){return rpD(w.start)+' to '+rpD(w.end)}),ws=K.map(function(w){return w.start}),dim=null;
     if(last.buy)for(var i=0;i<K.length;i++)if(K[i].start>last.buy){dim=i;break}
-    h+=rpCard('Sales and profit by week, 2026','Weeks run Thursday to Wednesday.',rpLegend([['Sales',C1,'bx'],['Profit',C2,'ln']])+
+    h+=rpCard('Sales and profit by week, 2026','Weeks run Thursday to Wednesday. The week in progress is left out.',rpLegend([['Sales',C1,'bx'],['Profit',C2,'ln']])+
       rpCols('wk',{lab:wl,starts:ws,money:1,title:'Sales and profit by week',bars:{color:C1,v:K.map(function(w){return w.gross})},line:{color:C2,v:K.map(function(w){return w.profit})},
         tip:function(i){return rpRow(C1,rpUsd(K[i].gross),'Sales')+rpRow(C2,rpUsd(K[i].profit),'Profit')+rpRow('transparent',rpNum(K[i].units),'units')}})+
       rpTable(['Week','Sales','Units','Profit','Margin'],K.map(function(w,i){return [wl[i],rpUsd(w.gross),rpNum(w.units),rpUsd(w.profit),w.gross?(100*w.profit/w.gross).toFixed(1)+'%':'']}).reverse()));
@@ -430,11 +431,11 @@ function rpDraw(){var d=RP.d;if(!d)return;RP.w=Math.max(260,$('rpOut').clientWid
   if(last.sale)h+='<div class="mute" style="font-size:12px;margin-top:8px">Last sale logged '+esc(rpD(last.sale,1))+(last.buy?', last purchase '+esc(rpD(last.buy,1)):'')+(last.exp?', last expense '+esc(rpD(last.exp,1)):'')+'.</div>';
   $('rpOut').innerHTML=h}
 function rpTipAt(svg,i){var t=RP.tips[svg.getAttribute('data-id')];if(!t||!t.x.length)return;i=Math.max(0,Math.min(t.x.length-1,i));svg._i=i;
-  var hl=svg.querySelector('.rph'),tip=svg.nextElementSibling,k=svg.getBoundingClientRect().width/RP.w,card=svg.parentNode;
+  var hl=svg.querySelector('.rph'),tip=svg.nextElementSibling,card=svg.parentNode,sr=svg.getBoundingClientRect(),cr=card.getBoundingClientRect(),k=sr.width/RP.w,ox=sr.left-cr.left,oy=sr.top-cr.top;
   hl.setAttribute('x',t.x[i]-t.w/2);hl.setAttribute('y',t.top);hl.setAttribute('width',t.w);hl.setAttribute('height',t.h);hl.setAttribute('opacity',t.w===1?'.45':'.1');hl.setAttribute('visibility','visible');
   tip.innerHTML=t.html[i];tip.hidden=false;
-  var left=svg.offsetLeft+t.x[i]*k+12,tw=tip.offsetWidth;if(left+tw>card.clientWidth-4)left=svg.offsetLeft+t.x[i]*k-tw-12;if(left<4)left=4;
-  tip.style.left=left+'px';tip.style.top=(svg.offsetTop+t.top*k)+'px'}
+  var left=ox+t.x[i]*k+12,tw=tip.offsetWidth;if(left+tw>card.clientWidth-4)left=ox+t.x[i]*k-tw-12;if(left<4)left=4;
+  tip.style.left=left+'px';tip.style.top=(oy+t.top*k)+'px'}
 function rpTipOff(svg){var hl=svg.querySelector('.rph');if(hl)hl.setAttribute('visibility','hidden');if(svg.nextElementSibling)svg.nextElementSibling.hidden=true}
 function rpChart(e){var x=e.target;return x&&x.closest?x.closest('svg[data-id]'):null}
 function rpNear(svg,cx){var t=RP.tips[svg.getAttribute('data-id')],r=svg.getBoundingClientRect(),x=(cx-r.left)*RP.w/r.width,b=0,bd=1e9;if(!t)return 0;t.x.forEach(function(v,i){var dd=Math.abs(v-x);if(dd<bd){bd=dd;b=i}});return b}
